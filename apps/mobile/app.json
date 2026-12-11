@@ -1,0 +1,51 @@
+{
+  "expo": {
+    "name": "AgroPulse",
+    "slug": "agropulse-mobile",
+    "version": "1.0.0",
+    "scheme": "agropulse",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ua.agropulse.mobile",
+      "usesAppleSignIn": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Сканування QR-кодів станків та вушних бірок",
+        "NSLocationWhenInUseUsageDescription": "Фіксація GPS-координат виробничих подій у корпусах"
+      }
+    },
+    "android": {
+      "package": "ua.agropulse.mobile",
+      "permissions": [
+        "CAMERA",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "POST_NOTIFICATIONS"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Дозвольте доступ до камери для сканування QR-кодів станків"
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Дозвольте геолокацію для фіксації координат подій"
+        }
+      ],
+      "expo-notifications",
+      [
+        "@stripe/stripe-react-native",
+        {
+          "merchantIdentifier": "merchant.ua.agropulse.mobile",
+          "enableGooglePay": true
+        }
+      ]
+    ]
+  }
+}

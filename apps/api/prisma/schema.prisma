@@ -1,0 +1,238 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  OWNER
+  MANAGER
+  VET
+  OPERATOR
+}
+
+enum SubscriptionPlan {
+  STARTER
+  PRO
+  ENTERPRISE
+}
+
+enum ProductionStage {
+  NURSERY
+  FINISHING
+}
+
+enum BatchStatus {
+  ACTIVE
+  CLOSED
+  ARCHIVED
+}
+
+enum BarnType {
+  NURSERY
+  FINISHING
+  MIXED
+}
+
+enum MortalityReason {
+  DISEASE
+  INJURY
+  WEAKNESS
+  CULLING
+  UNKNOWN
+}
+
+enum MedicalEventType {
+  VACCINATION
+  TREATMENT
+  DEWORMING
+  VITAMINS
+}
+
+model Organization {
+  id        String           @id @default(cuid())
+  name      String
+  slug      String           @unique
+  plan      SubscriptionPlan @default(STARTER)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  users     User[]
+  barns     Barn[]
+  batches   Batch[]
+  auditLogs AuditLog[]
+}
+
+model User {
+  id             String       @id @default(cuid())
+  email          String       @unique
+  passwordHash   String
+  fullName       String
+  role           UserRole     @default(OPERATOR)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([organizationId])
+}
+
+model Barn {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  code           String
+  type           BarnType
+  capacity       Int
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  pens    Pen[]
+  batches Batch[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId])
+}
+
+model Pen {
+  id        String   @id @default(cuid())
+  barnId    String
+  barn      Barn     @relation(fields: [barnId], references: [id], onDelete: Cascade)
+  code      String
+  qrCode    String   @unique
+  capacity  Int
+  createdAt DateTime @default(now())
+
+  batches Batch[]
+
+  @@unique([barnId, code])
+}
+
+model Batch {
+  id                  String          @id @default(cuid())
+  organizationId      String
+  organization        Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  code                String
+  name                String
+  stage               ProductionStage
+  status              BatchStatus     @default(ACTIVE)
+  genetics            String
+  barnId              String
+  barn                Barn            @relation(fields: [barnId], references: [id])
+  penId               String?
+  pen                 Pen?            @relation(fields: [penId], references: [id])
+  initialCount        Int
+  currentCount        Int
+  mortalityCount      Int             @default(0)
+  avgStartWeightKg    Float
+  currentAvgWeightKg  Float
+  targetWeightKg      Float
+  totalFeedConsumedKg Float           @default(0)
+  startDate           DateTime
+  expectedEndDate     DateTime?
+  parentBatchId       String?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  weights       WeightRecord[]
+  feeds         FeedRecord[]
+  mortalities   MortalityRecord[]
+  medicalEvents MedicalEvent[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId, stage, status])
+}
+
+model WeightRecord {
+  id           String   @id @default(cuid())
+  batchId      String
+  batch        Batch    @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  sampleCount  Int
+  avgWeightKg  Float
+  minWeightKg  Float?
+  maxWeightKg  Float?
+  latitude     Float?
+  longitude    Float?
+  notes        String?
+  recordedById String
+  recordedAt   DateTime @default(now())
+
+  @@index([batchId, recordedAt])
+}
+
+model FeedRecord {
+  id           String   @id @default(cuid())
+  batchId      String
+  batch        Batch    @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  feedType     String
+  quantityKg   Float
+  costPerKg    Float?
+  latitude     Float?
+  longitude    Float?
+  notes        String?
+  recordedById String
+  recordedAt   DateTime @default(now())
+
+  @@index([batchId, recordedAt])
+}
+
+model MortalityRecord {
+  id           String          @id @default(cuid())
+  batchId      String
+  batch        Batch           @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  count        Int
+  reason       MortalityReason
+  avgWeightKg  Float?
+  latitude     Float?
+  longitude    Float?
+  notes        String?
+  recordedById String
+  recordedAt   DateTime        @default(now())
+
+  @@index([batchId, recordedAt])
+}
+
+model MedicalEvent {
+  id              String           @id @default(cuid())
+  batchId         String
+  batch           Batch            @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  eventType       MedicalEventType
+  medicationName  String
+  dosage          String
+  withdrawalDays  Int              @default(0)
+  withdrawalUntil DateTime?
+  treatedCount    Int
+  notes           String?
+  recordedById    String
+  recordedAt      DateTime         @default(now())
+
+  @@index([batchId, withdrawalUntil])
+}
+
+model OfflineSyncLog {
+  clientMutationId String   @id
+  organizationId   String
+  userId           String
+  mutationType     String
+  syncedAt         DateTime @default(now())
+
+  @@index([organizationId])
+}
+
+model AuditLog {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  action         String
+  entityType     String
+  entityId       String
+  metadata       Json?
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, createdAt])
+}

@@ -1,0 +1,36 @@
+{
+  "name": "@farm/mobile",
+  "version": "1.0.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "dev": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "typecheck": "tsc --noEmit",
+    "clean": "node -e \"require('fs').rmSync('.expo', {recursive:true, force:true})\""
+  },
+  "dependencies": {
+    "@farm/store": "*",
+    "@farm/types": "*",
+    "@farm/ui": "*",
+    "@farm/validation": "*",
+    "@react-native-async-storage/async-storage": "2.1.0",
+    "@react-native-community/netinfo": "11.4.1",
+    "@stripe/stripe-react-native": "0.40.0",
+    "expo": "~52.0.23",
+    "expo-camera": "~16.0.10",
+    "expo-location": "~18.0.4",
+    "expo-notifications": "~0.29.11",
+    "expo-router": "~4.0.15",
+    "expo-status-bar": "~2.0.0",
+    "react": "18.3.1",
+    "react-native": "0.76.5",
+    "react-redux": "^9.2.0",
+    "solito": "^4.3.0"
+  },
+  "devDependencies": {
+    "@types/react": "~18.3.12",
+    "typescript": "^5.7.2"
+  }
+}
