@@ -5,11 +5,15 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useDispatch, useSelector } from 'react-redux';
 import { logout, type RootState } from '@farm/store';
+import { ACCESS_LEVEL_LABELS } from '@farm/ui';
 import {
+  ArrowLeftRight,
+  BookOpen,
   Building2,
   LayoutDashboard,
   LogOut,
   PiggyBank,
+  Shield,
   TrendingUp,
 } from 'lucide-react';
 
@@ -37,7 +41,10 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     { href: '/dashboard', label: 'Огляд KPI', icon: LayoutDashboard },
     { href: '/dashboard/nursery', label: 'Дорощування', icon: PiggyBank },
     { href: '/dashboard/finishing', label: 'Відгодівля', icon: TrendingUp },
-    { href: '/dashboard/barns', label: 'Корпуси та QR', icon: Building2 },
+    { href: '/dashboard/transfers', label: 'Міжфермові переміщення', icon: ArrowLeftRight },
+    { href: '/dashboard/structure', label: 'Структура ферм', icon: Building2 },
+    { href: '/dashboard/dictionaries', label: 'Довідники', icon: BookOpen },
+    { href: '/dashboard/admin', label: 'Адміністрування', icon: Shield },
   ];
 
   return (
@@ -73,8 +80,14 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         </nav>
         <div className="border-t border-slate-200 p-4">
           <div className="mb-3 text-xs">
-            <p className="font-semibold text-slate-800">{user?.fullName}</p>
-            <p className="text-slate-500">{user?.role}</p>
+            <p className="font-semibold text-slate-800">
+              {user?.shortName || user?.fullName}
+            </p>
+            <p className="text-slate-500">
+              {user?.accessLevel
+                ? ACCESS_LEVEL_LABELS[user.accessLevel]
+                : user?.role}
+            </p>
           </div>
           <button
             onClick={() => {

@@ -30,6 +30,13 @@ export async function dashboardRoutes(app: FastifyInstance): Promise<void> {
       },
     });
 
+    const pendingTransfersCount = await prisma.interFarmTransfer.count({
+      where: {
+        toFarm: { holding: { organizationId: orgId } },
+        status: 'PENDING',
+      },
+    });
+
     const totalInitial = batches.reduce((acc, b) => acc + b.initialCount, 0);
     const totalMortality = batches.reduce((acc, b) => acc + b.mortalityCount, 0);
 
@@ -49,6 +56,7 @@ export async function dashboardRoutes(app: FastifyInstance): Promise<void> {
           ? Number(((totalMortality / totalInitial) * 100).toFixed(2))
           : 0,
       activeWithdrawalAlerts,
+      pendingTransfersCount,
     };
   });
 }

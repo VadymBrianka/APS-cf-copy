@@ -14,6 +14,13 @@ enum UserRole {
   OPERATOR
 }
 
+enum AccessLevel {
+  SYSTEM_ADMIN
+  HOLDING_ADMIN
+  FARM_ADMIN
+  USER
+}
+
 enum SubscriptionPlan {
   STARTER
   PRO
@@ -35,6 +42,39 @@ enum BarnType {
   NURSERY
   FINISHING
   MIXED
+}
+
+enum FarmUnitType {
+  TERRITORY
+  BUILDING
+  BARN
+  SECTOR
+  PEN
+  OTHER
+}
+
+enum AnimalType {
+  SOWS
+  PIGLETS
+  BOARS
+  NURSERY
+  FINISHING
+  GILTS
+  OTHER
+}
+
+enum DictionaryType {
+  MORTALITY_TYPE
+  DISEASE
+  PIG_CATEGORY
+  INSEMINATION_TYPE
+  OFFSPRING_TYPE
+}
+
+enum TransferStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
 }
 
 enum MortalityReason {
@@ -60,24 +100,143 @@ model Organization {
   createdAt DateTime         @default(now())
   updatedAt DateTime         @updatedAt
 
-  users     User[]
-  barns     Barn[]
-  batches   Batch[]
-  auditLogs AuditLog[]
+  holdings     Holding[]
+  users        User[]
+  barns        Barn[]
+  batches      Batch[]
+  dictionaries DictionaryItem[]
+  auditLogs    AuditLog[]
+}
+
+model Holding {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  code           String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  farms        Farm[]
+  roleTemplates RoleTemplate[]
+  grants       UserAccessGrant[]
+  dictionaries DictionaryItem[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId])
+}
+
+model Farm {
+  id        String   @id @default(cuid())
+  holdingId String
+  holding   Holding  @relation(fields: [holdingId], references: [id], onDelete: Cascade)
+  name      String
+  code      String
+  address   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  units             FarmUnit[]
+  batches           Batch[]
+  roleTemplates     RoleTemplate[]
+  grants            UserAccessGrant[]
+  outgoingTransfers InterFarmTransfer[] @relation("TransferFromFarm")
+  incomingTransfers InterFarmTransfer[] @relation("TransferToFarm")
+
+  @@unique([holdingId, code])
+  @@index([holdingId])
+}
+
+model RoleTemplate {
+  id          String      @id @default(cuid())
+  name        String
+  description String?
+  level       AccessLevel
+  holdingId   String?
+  holding     Holding?    @relation(fields: [holdingId], references: [id], onDelete: Cascade)
+  farmId      String?
+  farm        Farm?       @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  permissions String[]
+  createdAt   DateTime    @default(now())
+
+  grants UserAccessGrant[]
 }
 
 model User {
   id             String       @id @default(cuid())
   email          String       @unique
+  phone          String?
   passwordHash   String
   fullName       String
+  shortName      String?
   role           UserRole     @default(OPERATOR)
+  accessLevel    AccessLevel  @default(USER)
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 
+  grants UserAccessGrant[]
+
   @@index([organizationId])
+}
+
+model UserAccessGrant {
+  id             String       @id @default(cuid())
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  holdingId      String?
+  holding        Holding?     @relation(fields: [holdingId], references: [id], onDelete: Cascade)
+  farmId         String?
+  farm           Farm?        @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  roleTemplateId String
+  roleTemplate   RoleTemplate @relation(fields: [roleTemplateId], references: [id], onDelete: Restrict)
+  createdAt      DateTime     @default(now())
+
+  @@index([userId])
+  @@index([holdingId])
+  @@index([farmId])
+}
+
+model FarmUnit {
+  id         String       @id @default(cuid())
+  farmId     String
+  farm       Farm         @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  parentId   String?
+  parent     FarmUnit?    @relation("FarmUnitHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  children   FarmUnit[]   @relation("FarmUnitHierarchy")
+  name       String
+  code       String
+  unitType   FarmUnitType
+  animalType AnimalType   @default(OTHER)
+  capacity   Int          @default(0)
+  qrCode     String       @unique
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  placements        BatchPlacement[]
+  mortalities       MortalityRecord[]
+  outgoingTransfers InterFarmTransfer[] @relation("TransferFromUnit")
+
+  @@unique([farmId, code])
+  @@index([farmId, parentId])
+}
+
+model DictionaryItem {
+  id             String         @id @default(cuid())
+  organizationId String
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  holdingId      String?
+  holding        Holding?       @relation(fields: [holdingId], references: [id], onDelete: Cascade)
+  type           DictionaryType
+  name           String
+  code           String?
+  description    String?
+  isActive       Boolean        @default(true)
+  createdAt      DateTime       @default(now())
+
+  @@index([organizationId, type])
+  @@index([holdingId, type])
 }
 
 model Barn {
@@ -116,13 +275,15 @@ model Batch {
   id                  String          @id @default(cuid())
   organizationId      String
   organization        Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  farmId              String?
+  farm                Farm?           @relation(fields: [farmId], references: [id], onDelete: SetNull)
   code                String
   name                String
   stage               ProductionStage
   status              BatchStatus     @default(ACTIVE)
   genetics            String
-  barnId              String
-  barn                Barn            @relation(fields: [barnId], references: [id])
+  barnId              String?
+  barn                Barn?           @relation(fields: [barnId], references: [id])
   penId               String?
   pen                 Pen?            @relation(fields: [penId], references: [id])
   initialCount        Int
@@ -138,13 +299,61 @@ model Batch {
   createdAt           DateTime        @default(now())
   updatedAt           DateTime        @updatedAt
 
-  weights       WeightRecord[]
-  feeds         FeedRecord[]
-  mortalities   MortalityRecord[]
-  medicalEvents MedicalEvent[]
+  placements        BatchPlacement[]
+  weights           WeightRecord[]
+  feeds             FeedRecord[]
+  mortalities       MortalityRecord[]
+  medicalEvents     MedicalEvent[]
+  outgoingTransfers InterFarmTransfer[] @relation("TransferFromBatch")
 
   @@unique([organizationId, code])
   @@index([organizationId, stage, status])
+  @@index([farmId])
+}
+
+model BatchPlacement {
+  id        String   @id @default(cuid())
+  batchId   String
+  batch     Batch    @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  unitId    String
+  unit      FarmUnit @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  headcount Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([batchId, unitId])
+  @@index([unitId])
+}
+
+model InterFarmTransfer {
+  id                    String         @id @default(cuid())
+  fromFarmId            String
+  fromFarm              Farm           @relation("TransferFromFarm", fields: [fromFarmId], references: [id])
+  fromUnitId            String?
+  fromUnit              FarmUnit?      @relation("TransferFromUnit", fields: [fromUnitId], references: [id], onDelete: Restrict)
+  fromBatchId           String?
+  fromBatch             Batch?         @relation("TransferFromBatch", fields: [fromBatchId], references: [id], onDelete: SetNull)
+  sourceBatchName       String?
+  toFarmId              String
+  toFarm                Farm           @relation("TransferToFarm", fields: [toFarmId], references: [id])
+  animalType            AnimalType
+  pigCategory           String
+  sentCount             Int
+  sentTotalWeightKg     Float
+  sentAvgWeightKg       Float
+  receivedCount         Int?
+  receivedTotalWeightKg Float?
+  receivedAvgWeightKg   Float?
+  transitMortalityCount Int            @default(0)
+  status                TransferStatus @default(PENDING)
+  notes                 String?
+  createdById           String
+  confirmedById         String?
+  createdAt             DateTime       @default(now())
+  confirmedAt           DateTime?
+
+  @@index([fromFarmId, status])
+  @@index([toFarmId, status])
 }
 
 model WeightRecord {
@@ -181,19 +390,23 @@ model FeedRecord {
 }
 
 model MortalityRecord {
-  id           String          @id @default(cuid())
-  batchId      String
-  batch        Batch           @relation(fields: [batchId], references: [id], onDelete: Cascade)
-  count        Int
-  reason       MortalityReason
-  avgWeightKg  Float?
-  latitude     Float?
-  longitude    Float?
-  notes        String?
-  recordedById String
-  recordedAt   DateTime        @default(now())
+  id                String          @id @default(cuid())
+  batchId           String
+  batch             Batch           @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  unitId            String?
+  unit              FarmUnit?       @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  count             Int
+  reason            MortalityReason
+  mortalityTypeName String?
+  avgWeightKg       Float?
+  latitude          Float?
+  longitude         Float?
+  notes             String?
+  recordedById      String
+  recordedAt        DateTime        @default(now())
 
   @@index([batchId, recordedAt])
+  @@index([unitId])
 }
 
 model MedicalEvent {

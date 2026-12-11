@@ -6,10 +6,14 @@ import rateLimit from '@fastify/rate-limit';
 import { env } from './env.js';
 import { prisma } from './lib/prisma.js';
 import { authRoutes } from './routes/auth.js';
+import { adminRoutes } from './routes/admin.js';
 import { barnRoutes } from './routes/barns.js';
 import { batchRoutes } from './routes/batches.js';
 import { dashboardRoutes } from './routes/dashboard.js';
+import { dictionaryRoutes } from './routes/dictionaries.js';
+import { structureRoutes } from './routes/structure.js';
 import { syncRoutes } from './routes/sync.js';
+import { transferRoutes } from './routes/transfers.js';
 
 export async function buildServer() {
   const app = Fastify({
@@ -48,8 +52,12 @@ export async function buildServer() {
   });
 
   await app.register(authRoutes, { prefix: '/api/v1/auth' });
+  await app.register(adminRoutes, { prefix: '/api/v1/admin' });
+  await app.register(structureRoutes, { prefix: '/api/v1/structure' });
+  await app.register(dictionaryRoutes, { prefix: '/api/v1/dictionaries' });
+  await app.register(transferRoutes, { prefix: '/api/v1/transfers' });
   await app.register(dashboardRoutes, { prefix: '/api/v1/dashboard' });
-  await app.register(barnRoutes, { prefix: '/api/v1/barns' });
+  await app.register(barnsRoutes, { prefix: '/api/v1/barns' });
   await app.register(batchRoutes, { prefix: '/api/v1/batches' });
   await app.register(syncRoutes, { prefix: '/api/v1/sync' });
 

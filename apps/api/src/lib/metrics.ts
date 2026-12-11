@@ -1,9 +1,20 @@
-import type { Batch as PrismaBatch } from '@prisma/client';
+import type { Batch as PrismaBatch, FarmUnitType } from '@prisma/client';
 import type { Batch } from '@farm/types';
 
-export function computeBatchMetrics(
-  b: PrismaBatch & { barn?: { name: string }; pen?: { code: string } | null },
-): Batch {
+type BatchWithRelations = PrismaBatch & {
+  farm?: { name: string } | null;
+  barn?: { name: string } | null;
+  pen?: { code: string } | null;
+  placements?: Array<{
+    id: string;
+    batchId: string;
+    unitId: string;
+    headcount: number;
+    unit: { name: string; code: string; unitType: FarmUnitType };
+  }>;
+};
+
+export function computeBatchMetrics(b: BatchWithRelations): Batch {
   const daysElapsed = Math.max(
     1,
     Math.floor((Date.now() - b.startDate.getTime()) / (1000 * 60 * 60 * 24)),
@@ -29,8 +40,10 @@ export function computeBatchMetrics(
     stage: b.stage,
     status: b.status,
     genetics: b.genetics,
-    barnId: b.barnId,
-    barnName: b.barn?.name,
+    farmId: b.farmId ?? null,
+    farmName: b.farm?.name ?? null,
+    barnId: b.barnId ?? null,
+    barnName: b.barn?.name ?? b.farm?.name,
     penId: b.penId,
     penCode: b.pen?.code ?? null,
     initialCount: b.initialCount,
@@ -45,6 +58,15 @@ export function computeBatchMetrics(
     adgGrams,
     fcr,
     mortalityRate,
+    placements: b.placements?.map((p) => ({
+      id: p.id,
+      batchId: p.batchId,
+      unitId: p.unitId,
+      unitName: p.unit.name,
+      unitCode: p.unit.code,
+      unitType: p.unit.unitType,
+      headcount: p.headcount,
+    })),
     createdAt: b.createdAt.toISOString(),
     updatedAt: b.updatedAt.toISOString(),
   };

@@ -1,4 +1,13 @@
-import type { BatchStatus, MortalityReason, ProductionStage } from '@farm/types';
+import type {
+  AccessLevel,
+  AnimalType,
+  BatchStatus,
+  DictionaryType,
+  FarmUnitType,
+  MortalityReason,
+  Permission,
+  ProductionStage,
+} from '@farm/types';
 
 export const themeTokens = {
   colors: {
@@ -41,6 +50,54 @@ export const MORTALITY_REASON_LABELS: Record<MortalityReason, string> = {
   WEAKNESS: 'Слабкість / відставання',
   CULLING: 'Вибракування',
   UNKNOWN: 'Інше / невідомо',
+};
+
+export const FARM_UNIT_TYPE_LABELS: Record<FarmUnitType, string> = {
+  TERRITORY: 'Територія ферми',
+  BUILDING: 'Корпус',
+  BARN: 'Стайня',
+  SECTOR: 'Сектор',
+  PEN: 'Місце / Станок',
+  OTHER: 'Інше відділення',
+};
+
+export const ANIMAL_TYPE_LABELS: Record<AnimalType, string> = {
+  SOWS: 'Свиноматки',
+  PIGLETS: 'Поросята',
+  BOARS: 'Кнурі',
+  NURSERY: 'Дорощування',
+  FINISHING: 'Відгодівля',
+  GILTS: 'Ремсвинки',
+  OTHER: 'Різне',
+};
+
+export const DICTIONARY_TYPE_LABELS: Record<DictionaryType, string> = {
+  MORTALITY_TYPE: 'Типи смертей',
+  DISEASE: 'Захворювання',
+  PIG_CATEGORY: 'Категорії свиней',
+  INSEMINATION_TYPE: 'Тип осіменіння',
+  OFFSPRING_TYPE: 'Тип потомства',
+};
+
+export const ACCESS_LEVEL_LABELS: Record<AccessLevel, string> = {
+  SYSTEM_ADMIN: 'Адміністратор системи',
+  HOLDING_ADMIN: 'Адміністратор холдингу',
+  FARM_ADMIN: 'Адміністратор ферми',
+  USER: 'Працівник / Спеціаліст',
+};
+
+export const PERMISSION_LABELS: Record<Permission, string> = {
+  MANAGE_HOLDINGS: 'Керування холдингами',
+  MANAGE_FARMS: 'Керування фермами',
+  MANAGE_ROLES: 'Створення ролей',
+  MANAGE_USERS: 'Керування користувачами',
+  MANAGE_STRUCTURE: 'Редагування структури ферми',
+  MANAGE_DICTIONARIES: 'Ведення довідників',
+  MANAGE_BATCHES: 'Партії та переміщення',
+  TRANSFER_BETWEEN_FARMS: 'Міжфермові переміщення',
+  RECORD_MORTALITY: 'Реєстрація падежу',
+  RECORD_MEDICAL: 'Ветеринарні події',
+  VIEW_REPORTS: 'Перегляд аналітики',
 };
 
 export function formatWeightKg(value: number): string {
