@@ -57,7 +57,7 @@ export async function buildServer() {
   await app.register(dictionaryRoutes, { prefix: '/api/v1/dictionaries' });
   await app.register(transferRoutes, { prefix: '/api/v1/transfers' });
   await app.register(dashboardRoutes, { prefix: '/api/v1/dashboard' });
-  await app.register(barnsRoutes, { prefix: '/api/v1/barns' });
+  await app.register(barnRoutes, { prefix: '/api/v1/barns' });
   await app.register(batchRoutes, { prefix: '/api/v1/batches' });
   await app.register(syncRoutes, { prefix: '/api/v1/sync' });
 
