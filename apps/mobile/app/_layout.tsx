@@ -1,17 +1,28 @@
 import { useEffect, useRef } from 'react';
 import { Stack } from 'expo-router';
+import Constants from 'expo-constants';
 import { Provider } from 'react-redux';
 import { StripeProvider } from '@stripe/stripe-react-native';
 import { createAppStore, type AppStore } from '@farm/store';
 import { initOfflineSync } from '../src/services/offlineSync';
 import { registerForPushNotifications } from '../src/services/notifications';
 
+function resolveApiUrl(): string {
+  const hostUri = Constants.expoConfig?.hostUri;
+  if (hostUri) {
+    const host = hostUri.split(':')[0];
+    if (host) {
+      return `http://${host}:4000`;
+    }
+  }
+  return process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:4000';
+}
+
 export default function RootLayout() {
   const storeRef = useRef<AppStore | null>(null);
 
   if (!storeRef.current) {
-    const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:4000';
-    storeRef.current = createAppStore({ apiBaseUrl: apiUrl });
+    storeRef.current = createAppStore({ apiBaseUrl: resolveApiUrl() });
   }
 
   useEffect(() => {
