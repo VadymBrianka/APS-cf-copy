@@ -67,41 +67,6 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
   );
 
   app.patch(
-    '/roles/:id',
-    { preHandler: requirePermission('MANAGE_ROLES') },
-    async (request, reply) => {
-      const { id } = request.params as { id: string };
-      const parsed = createRoleTemplateSchema.partial().safeParse(request.body);
-      if (!parsed.success) {
-        return reply.status(400).send({ error: parsed.error.flatten() });
-      }
-      const updated = await prisma.roleTemplate.update({
-        where: { id },
-        data: {
-          ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
-          ...(parsed.data.description !== undefined
-            ? { description: parsed.data.description }
-            : {}),
-          ...(parsed.data.permissions !== undefined
-            ? { permissions: parsed.data.permissions }
-            : {}),
-        },
-      });
-      return { ...updated, createdAt: updated.createdAt.toISOString() };
-    },
-  );
-
-  app.delete(
-    '/roles/:id',
-    { preHandler: requirePermission('MANAGE_ROLES') },
-    async (request) => {
-      const { id } = request.params as { id: string };
-      await prisma.roleTemplate.delete({ where: { id } });
-      return { deleted: true };
-    },
-  );
-
-  app.patch(
     '/holdings/:id',
     { preHandler: requireSystemAdmin },
     async (request, reply) => {
