@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useSelector } from 'react-redux';
 import type { ProductionStage } from '@farm/types';
 import { createBatchSchema } from '@farm/validation';
 import {
@@ -9,6 +10,7 @@ import {
   useGetBatchesQuery,
   useGetFarmUnitsQuery,
   useGetFarmsQuery,
+  type RootState,
 } from '@farm/store';
 import {
   STAGE_LABELS,
@@ -20,10 +22,17 @@ import {
 } from '@farm/ui';
 
 export function BatchStageView({ stage }: { stage: ProductionStage }) {
-  const { data: batches, isLoading } = useGetBatchesQuery({ stage });
+  const { selectedHoldingId, selectedFarmId } = useSelector(
+    (s: RootState) => s.auth,
+  );
+  const { data: batches, isLoading } = useGetBatchesQuery({
+    stage,
+    holdingId: selectedHoldingId ?? undefined,
+    farmId: selectedFarmId ?? undefined,
+  });
   const { data: farms } = useGetFarmsQuery();
   const [farmId, setFarmId] = useState('');
-  const activeFarmId = farmId || farms?.[0]?.id || '';
+  const activeFarmId = farmId || selectedFarmId || farms?.[0]?.id || '';
 
   const { data: units } = useGetFarmUnitsQuery(
     activeFarmId ? { farmId: activeFarmId } : undefined,

@@ -73,6 +73,7 @@ export const ANIMAL_TYPE_LABELS: Record<AnimalType, string> = {
 
 export const DICTIONARY_TYPE_LABELS: Record<DictionaryType, string> = {
   MORTALITY_TYPE: 'Типи смертей',
+  MORTALITY_CAUSE: 'Причини смертей',
   DISEASE: 'Захворювання',
   PIG_CATEGORY: 'Категорії свиней',
   INSEMINATION_TYPE: 'Тип осіменіння',

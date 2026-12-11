@@ -9,9 +9,18 @@ export async function dashboardRoutes(app: FastifyInstance): Promise<void> {
 
   app.get('/kpi', async (request): Promise<DashboardKpi> => {
     const orgId = request.user.organizationId;
+    const query = request.query as { holdingId?: string; farmId?: string };
 
     const batches = await prisma.batch.findMany({
-      where: { organizationId: orgId, status: 'ACTIVE' },
+      where: {
+        organizationId: orgId,
+        status: 'ACTIVE',
+        ...(query.farmId
+          ? { farmId: query.farmId }
+          : query.holdingId
+            ? { farm: { holdingId: query.holdingId } }
+            : {}),
+      },
     });
 
     const computed = batches.map((b) => computeBatchMetrics(b));

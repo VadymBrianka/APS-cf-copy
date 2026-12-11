@@ -10,6 +10,8 @@ import type {
   Barn,
   Batch,
   BatchDetail,
+  BatchMovement,
+  ClientPlatform,
   DashboardKpi,
   DictionaryItem,
   DictionaryType,
@@ -23,11 +25,13 @@ import type {
   OfflineMutation,
   ProductionStage,
   RoleTemplate,
+  SaleRecord,
   User,
   WeightRecord,
 } from '@farm/types';
 import type {
   AssignUserAccessInput,
+  BatchMovementInput,
   ChangeBatchStageInput,
   ConfirmInterFarmTransferInput,
   CreateAdminUserInput,
@@ -44,15 +48,21 @@ import type {
   MortalityRecordInput,
   MoveAnimalsInput,
   RegisterInput,
+  SaleRecordInput,
   TransferToFinishingInput,
   UpdateFarmUnitInput,
   WeightRecordInput,
 } from '@farm/validation';
 
 let configuredBaseUrl = 'http://localhost:4000';
+let configuredPlatform: ClientPlatform = 'WEB';
 
 export function setApiBaseUrl(url: string): void {
   configuredBaseUrl = url.replace(/\/+$/, '');
+}
+
+export function setClientPlatform(platform: ClientPlatform): void {
+  configuredPlatform = platform;
 }
 
 const dynamicBaseQuery: BaseQueryFn<
@@ -68,6 +78,7 @@ const dynamicBaseQuery: BaseQueryFn<
       if (token) {
         headers.set('Authorization', `Bearer ${token}`);
       }
+      headers.set('x-client-platform', configuredPlatform);
       return headers;
     },
   });
@@ -97,8 +108,14 @@ export const farmApi = createApi({
     register: builder.mutation<AuthResponse, RegisterInput>({
       query: (body) => ({ url: '/auth/register', method: 'POST', body }),
     }),
-    getDashboardKpi: builder.query<DashboardKpi, void>({
-      query: () => '/dashboard/kpi',
+    getDashboardKpi: builder.query<
+      DashboardKpi,
+      { holdingId?: string; farmId?: string } | void
+    >({
+      query: (params) => ({
+        url: '/dashboard/kpi',
+        params: params ?? undefined,
+      }),
       providesTags: ['Dashboard'],
     }),
     getBarns: builder.query<Barn[], void>({
@@ -106,7 +123,7 @@ export const farmApi = createApi({
       providesTags: ['Barns'],
     }),
 
-    // Admin: Holdings, Farms, Roles, Users
+    // Admin: Holdings, Farms, Roles, Users (Full CRUD)
     getHoldings: builder.query<Holding[], void>({
       query: () => '/admin/holdings',
       providesTags: ['Holdings'],
@@ -115,6 +132,22 @@ export const farmApi = createApi({
       query: (body) => ({ url: '/admin/holdings', method: 'POST', body }),
       invalidatesTags: ['Holdings'],
     }),
+    updateHolding: builder.mutation<
+      Holding,
+      { id: string; data: Partial<CreateHoldingInput> }
+    >({
+      query: ({ id, data }) => ({
+        url: `/admin/holdings/${id}`,
+        method: 'PATCH',
+        body: data,
+      }),
+      invalidatesTags: ['Holdings', 'Farms'],
+    }),
+    deleteHolding: builder.mutation<{ deleted: boolean }, string>({
+      query: (id) => ({ url: `/admin/holdings/${id}`, method: 'DELETE' }),
+      invalidatesTags: ['Holdings', 'Farms'],
+    }),
+
     getFarms: builder.query<Farm[], { holdingId?: string } | void>({
       query: (params) => ({
         url: '/admin/farms',
@@ -126,6 +159,22 @@ export const farmApi = createApi({
       query: (body) => ({ url: '/admin/farms', method: 'POST', body }),
       invalidatesTags: ['Farms', 'Holdings'],
     }),
+    updateFarm: builder.mutation<
+      Farm,
+      { id: string; data: Partial<CreateFarmInput> }
+    >({
+      query: ({ id, data }) => ({
+        url: `/admin/farms/${id}`,
+        method: 'PATCH',
+        body: data,
+      }),
+      invalidatesTags: ['Farms', 'Holdings'],
+    }),
+    deleteFarm: builder.mutation<{ deleted: boolean }, string>({
+      query: (id) => ({ url: `/admin/farms/${id}`, method: 'DELETE' }),
+      invalidatesTags: ['Farms', 'Holdings'],
+    }),
+
     getRoleTemplates: builder.query<RoleTemplate[], void>({
       query: () => '/admin/roles',
       providesTags: ['Roles'],
@@ -134,6 +183,22 @@ export const farmApi = createApi({
       query: (body) => ({ url: '/admin/roles', method: 'POST', body }),
       invalidatesTags: ['Roles'],
     }),
+    updateRoleTemplate: builder.mutation<
+      RoleTemplate,
+      { id: string; data: Partial<CreateRoleTemplateInput> }
+    >({
+      query: ({ id, data }) => ({
+        url: `/admin/roles/${id}`,
+        method: 'PATCH',
+        body: data,
+      }),
+      invalidatesTags: ['Roles', 'Users'],
+    }),
+    deleteRoleTemplate: builder.mutation<{ deleted: boolean }, string>({
+      query: (id) => ({ url: `/admin/roles/${id}`, method: 'DELETE' }),
+      invalidatesTags: ['Roles'],
+    }),
+
     getAdminUsers: builder.query<User[], void>({
       query: () => '/admin/users',
       providesTags: ['Users'],
@@ -142,11 +207,42 @@ export const farmApi = createApi({
       query: (body) => ({ url: '/admin/users', method: 'POST', body }),
       invalidatesTags: ['Users'],
     }),
+    updateAdminUser: builder.mutation<
+      User,
+      {
+        id: string;
+        data: {
+          fullName?: string;
+          shortName?: string;
+          phone?: string;
+          email?: string;
+          accessLevel?: User['accessLevel'];
+        };
+      }
+    >({
+      query: ({ id, data }) => ({
+        url: `/admin/users/${id}`,
+        method: 'PATCH',
+        body: data,
+      }),
+      invalidatesTags: ['Users'],
+    }),
+    deleteAdminUser: builder.mutation<{ deleted: boolean }, string>({
+      query: (id) => ({ url: `/admin/users/${id}`, method: 'DELETE' }),
+      invalidatesTags: ['Users'],
+    }),
     assignUserAccess: builder.mutation<unknown, AssignUserAccessInput>({
       query: ({ userId, ...body }) => ({
         url: `/admin/users/${userId}/grants`,
         method: 'POST',
         body,
+      }),
+      invalidatesTags: ['Users'],
+    }),
+    deleteUserGrant: builder.mutation<{ deleted: boolean }, string>({
+      query: (grantId) => ({
+        url: `/admin/grants/${grantId}`,
+        method: 'DELETE',
       }),
       invalidatesTags: ['Users'],
     }),
@@ -179,7 +275,7 @@ export const farmApi = createApi({
       invalidatesTags: ['Structure'],
     }),
 
-    // Dictionaries
+    // Dictionaries (Full CRUD)
     getDictionaries: builder.query<
       DictionaryItem[],
       { type?: DictionaryType } | void
@@ -197,6 +293,17 @@ export const farmApi = createApi({
       query: (body) => ({ url: '/dictionaries', method: 'POST', body }),
       invalidatesTags: ['Dictionaries'],
     }),
+    updateDictionaryItem: builder.mutation<
+      DictionaryItem,
+      { id: string; data: Partial<CreateDictionaryItemInput> }
+    >({
+      query: ({ id, data }) => ({
+        url: `/dictionaries/${id}`,
+        method: 'PATCH',
+        body: data,
+      }),
+      invalidatesTags: ['Dictionaries'],
+    }),
     deleteDictionaryItem: builder.mutation<
       { deleted: boolean; id: string },
       string
@@ -208,7 +315,7 @@ export const farmApi = createApi({
     // Inter-Farm Transfers
     getTransfers: builder.query<
       InterFarmTransfer[],
-      { farmId?: string; status?: string } | void
+      { farmId?: string; holdingId?: string; status?: string } | void
     >({
       query: (params) => ({
         url: '/transfers',
@@ -221,7 +328,7 @@ export const farmApi = createApi({
       CreateInterFarmTransferInput
     >({
       query: (body) => ({ url: '/transfers', method: 'POST', body }),
-      invalidatesTags: ['Transfers', 'Batches', 'Structure', 'Dashboard'],
+      invalidatesTags: ['Transfers', 'Batches', 'BatchDetail', 'Structure', 'Dashboard'],
     }),
     confirmTransfer: builder.mutation<
       { transfer: InterFarmTransfer; targetBatchId: string },
@@ -232,13 +339,13 @@ export const farmApi = createApi({
         method: 'POST',
         body: data,
       }),
-      invalidatesTags: ['Transfers', 'Batches', 'Structure', 'Dashboard'],
+      invalidatesTags: ['Transfers', 'Batches', 'BatchDetail', 'Structure', 'Dashboard'],
     }),
 
-    // Batches
+    // Batches + All Sub-Records (Weights, Feeds, Mortalities, Sales, Movements)
     getBatches: builder.query<
       Batch[],
-      { stage?: ProductionStage; farmId?: string } | void
+      { stage?: ProductionStage; farmId?: string; holdingId?: string } | void
     >({
       query: (params) => ({
         url: '/batches',
@@ -274,6 +381,26 @@ export const farmApi = createApi({
       query: (body) => ({ url: '/batches/move', method: 'POST', body }),
       invalidatesTags: ['Batches', 'BatchDetail', 'Structure', 'Dashboard'],
     }),
+    createBatchMovement: builder.mutation<BatchMovement, BatchMovementInput>({
+      query: (body) => ({ url: '/batches/movements', method: 'POST', body }),
+      invalidatesTags: ['Batches', 'BatchDetail', 'Structure', 'Dashboard'],
+    }),
+    updateBatchMovement: builder.mutation<
+      BatchMovement,
+      { id: string; data: Partial<BatchMovementInput> }
+    >({
+      query: ({ id, data }) => ({
+        url: `/batches/movements/${id}`,
+        method: 'PATCH',
+        body: data,
+      }),
+      invalidatesTags: ['Batches', 'BatchDetail', 'Structure', 'Dashboard'],
+    }),
+    deleteBatchMovement: builder.mutation<{ deleted: boolean }, string>({
+      query: (id) => ({ url: `/batches/movements/${id}`, method: 'DELETE' }),
+      invalidatesTags: ['Batches', 'BatchDetail', 'Structure', 'Dashboard'],
+    }),
+
     transferBatchToFinishing: builder.mutation<
       { sourceBatch: Batch; targetBatch: Batch },
       { batchId: string; data: TransferToFinishingInput }
@@ -291,6 +418,7 @@ export const farmApi = createApi({
         { type: 'BatchDetail', id: batchId },
       ],
     }),
+
     recordWeight: builder.mutation<
       WeightRecord,
       { batchId: string; data: WeightRecordInput }
@@ -306,6 +434,36 @@ export const farmApi = createApi({
         { type: 'BatchDetail', id: batchId },
       ],
     }),
+    updateWeight: builder.mutation<
+      WeightRecord,
+      { id: string; batchId: string; data: Partial<WeightRecordInput> }
+    >({
+      query: ({ id, data }) => ({
+        url: `/batches/weights/${id}`,
+        method: 'PATCH',
+        body: data,
+      }),
+      invalidatesTags: (_res, _err, { batchId }) => [
+        'Batches',
+        'Dashboard',
+        { type: 'BatchDetail', id: batchId },
+      ],
+    }),
+    deleteWeight: builder.mutation<
+      { deleted: boolean },
+      { id: string; batchId: string }
+    >({
+      query: ({ id }) => ({
+        url: `/batches/weights/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: (_res, _err, { batchId }) => [
+        'Batches',
+        'Dashboard',
+        { type: 'BatchDetail', id: batchId },
+      ],
+    }),
+
     recordFeed: builder.mutation<
       FeedRecord,
       { batchId: string; data: FeedRecordInput }
@@ -321,6 +479,33 @@ export const farmApi = createApi({
         { type: 'BatchDetail', id: batchId },
       ],
     }),
+    updateFeed: builder.mutation<
+      FeedRecord,
+      { id: string; batchId: string; data: Partial<FeedRecordInput> }
+    >({
+      query: ({ id, data }) => ({
+        url: `/batches/feeds/${id}`,
+        method: 'PATCH',
+        body: data,
+      }),
+      invalidatesTags: (_res, _err, { batchId }) => [
+        'Batches',
+        'Dashboard',
+        { type: 'BatchDetail', id: batchId },
+      ],
+    }),
+    deleteFeed: builder.mutation<
+      { deleted: boolean },
+      { id: string; batchId: string }
+    >({
+      query: ({ id }) => ({ url: `/batches/feeds/${id}`, method: 'DELETE' }),
+      invalidatesTags: (_res, _err, { batchId }) => [
+        'Batches',
+        'Dashboard',
+        { type: 'BatchDetail', id: batchId },
+      ],
+    }),
+
     recordMortality: builder.mutation<
       MortalityRecord,
       { batchId: string; data: MortalityRecordInput }
@@ -338,6 +523,80 @@ export const farmApi = createApi({
         { type: 'BatchDetail', id: batchId },
       ],
     }),
+    updateMortality: builder.mutation<
+      MortalityRecord,
+      { id: string; batchId: string; data: Partial<MortalityRecordInput> }
+    >({
+      query: ({ id, data }) => ({
+        url: `/batches/mortality/${id}`,
+        method: 'PATCH',
+        body: data,
+      }),
+      invalidatesTags: (_res, _err, { batchId }) => [
+        'Batches',
+        'Dashboard',
+        'Structure',
+        { type: 'BatchDetail', id: batchId },
+      ],
+    }),
+    deleteMortality: builder.mutation<
+      { deleted: boolean },
+      { id: string; batchId: string }
+    >({
+      query: ({ id }) => ({
+        url: `/batches/mortality/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: (_res, _err, { batchId }) => [
+        'Batches',
+        'Dashboard',
+        'Structure',
+        { type: 'BatchDetail', id: batchId },
+      ],
+    }),
+
+    recordSale: builder.mutation<
+      SaleRecord,
+      { batchId: string; data: SaleRecordInput }
+    >({
+      query: ({ batchId, data }) => ({
+        url: `/batches/${batchId}/sales`,
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: (_res, _err, { batchId }) => [
+        'Batches',
+        'Dashboard',
+        { type: 'BatchDetail', id: batchId },
+      ],
+    }),
+    updateSale: builder.mutation<
+      SaleRecord,
+      { id: string; batchId: string; data: Partial<SaleRecordInput> }
+    >({
+      query: ({ id, data }) => ({
+        url: `/batches/sales/${id}`,
+        method: 'PATCH',
+        body: data,
+      }),
+      invalidatesTags: (_res, _err, { batchId }) => [
+        'Batches',
+        'Dashboard',
+        { type: 'BatchDetail', id: batchId },
+      ],
+    }),
+    deleteSale: builder.mutation<
+      { deleted: boolean },
+      { id: string; batchId: string }
+    >({
+      query: ({ id }) => ({ url: `/batches/sales/${id}`, method: 'DELETE' }),
+      invalidatesTags: (_res, _err, { batchId }) => [
+        'Batches',
+        'Dashboard',
+        { type: 'BatchDetail', id: batchId },
+      ],
+    }),
+
     recordMedicalEvent: builder.mutation<
       MedicalEvent,
       { batchId: string; data: MedicalEventInput }
@@ -376,19 +635,29 @@ export const {
   useGetBarnsQuery,
   useGetHoldingsQuery,
   useCreateHoldingMutation,
+  useUpdateHoldingMutation,
+  useDeleteHoldingMutation,
   useGetFarmsQuery,
   useCreateFarmMutation,
+  useUpdateFarmMutation,
+  useDeleteFarmMutation,
   useGetRoleTemplatesQuery,
   useCreateRoleTemplateMutation,
+  useUpdateRoleTemplateMutation,
+  useDeleteRoleTemplateMutation,
   useGetAdminUsersQuery,
   useCreateAdminUserMutation,
+  useUpdateAdminUserMutation,
+  useDeleteAdminUserMutation,
   useAssignUserAccessMutation,
+  useDeleteUserGrantMutation,
   useGetFarmUnitsQuery,
   useCreateFarmUnitMutation,
   useUpdateFarmUnitMutation,
   useDeleteFarmUnitMutation,
   useGetDictionariesQuery,
   useCreateDictionaryItemMutation,
+  useUpdateDictionaryItemMutation,
   useDeleteDictionaryItemMutation,
   useGetTransfersQuery,
   useCreateTransferMutation,
@@ -398,10 +667,22 @@ export const {
   useCreateBatchMutation,
   useChangeBatchStageMutation,
   useMoveAnimalsMutation,
+  useCreateBatchMovementMutation,
+  useUpdateBatchMovementMutation,
+  useDeleteBatchMovementMutation,
   useTransferBatchToFinishingMutation,
   useRecordWeightMutation,
+  useUpdateWeightMutation,
+  useDeleteWeightMutation,
   useRecordFeedMutation,
+  useUpdateFeedMutation,
+  useDeleteFeedMutation,
   useRecordMortalityMutation,
+  useUpdateMortalityMutation,
+  useDeleteMortalityMutation,
+  useRecordSaleMutation,
+  useUpdateSaleMutation,
+  useDeleteSaleMutation,
   useRecordMedicalEventMutation,
   useSyncOfflineMutationsMutation,
 } = farmApi;

@@ -37,10 +37,24 @@ export type AnimalType =
 
 export type DictionaryType =
   | 'MORTALITY_TYPE'
+  | 'MORTALITY_CAUSE'
   | 'DISEASE'
   | 'PIG_CATEGORY'
   | 'INSEMINATION_TYPE'
   | 'OFFSPRING_TYPE';
+
+export type ClientPlatform = 'WEB' | 'IOS' | 'ANDROID';
+
+export interface AuditMetadata {
+  createdAt: string;
+  updatedAt: string;
+  recordedById: string;
+  createdByName?: string | null;
+  updatedById?: string | null;
+  updatedByName?: string | null;
+  createdPlatform: ClientPlatform;
+  updatedPlatform: ClientPlatform;
+}
 
 export type TransferStatus = 'PENDING' | 'CONFIRMED' | 'REJECTED';
 
@@ -234,32 +248,36 @@ export interface Pen {
   currentCount: number;
 }
 
-export interface WeightRecord {
+export interface WeightRecord extends AuditMetadata {
   id: string;
   batchId: string;
   sampleCount: number;
+  totalWeightKg?: number | null;
   avgWeightKg: number;
   minWeightKg?: number | null;
   maxWeightKg?: number | null;
+  daysSincePrev?: number | null;
+  avgGainPerPigKg?: number | null;
+  adgGrams?: number | null;
+  totalGainKg?: number | null;
   recordedAt: string;
-  recordedById: string;
   location?: GeoLocation | null;
   notes?: string | null;
 }
 
-export interface FeedRecord {
+export interface FeedRecord extends AuditMetadata {
   id: string;
   batchId: string;
   feedType: string;
   quantityKg: number;
   costPerKg?: number | null;
+  energyMj?: number | null;
   recordedAt: string;
-  recordedById: string;
   location?: GeoLocation | null;
   notes?: string | null;
 }
 
-export interface MortalityRecord {
+export interface MortalityRecord extends AuditMetadata {
   id: string;
   batchId: string;
   unitId?: string | null;
@@ -267,11 +285,43 @@ export interface MortalityRecord {
   count: number;
   reason: MortalityReason;
   mortalityTypeName?: string | null;
+  mortalityCauseName?: string | null;
+  ageDays?: number | null;
+  totalWeightKg?: number | null;
   avgWeightKg?: number | null;
   recordedAt: string;
-  recordedById: string;
   location?: GeoLocation | null;
   notes?: string | null;
+}
+
+export interface SaleRecord extends AuditMetadata {
+  id: string;
+  batchId: string;
+  count: number;
+  totalWeightKg: number;
+  avgWeightKg: number;
+  pricePerKg?: number | null;
+  totalAmount?: number | null;
+  buyerName?: string | null;
+  notes?: string | null;
+  saleDate: string;
+}
+
+export interface BatchMovement extends AuditMetadata {
+  id: string;
+  sourceBatchId: string;
+  sourceBatchCode?: string;
+  sourceBatchName?: string;
+  targetBatchId: string;
+  targetBatchCode?: string;
+  targetBatchName?: string;
+  sourceUnitId?: string | null;
+  targetUnitId?: string | null;
+  count: number;
+  totalWeightKg?: number | null;
+  avgWeightKg?: number | null;
+  notes?: string | null;
+  movementDate: string;
 }
 
 export interface MedicalEvent {
@@ -292,6 +342,8 @@ export interface BatchDetail extends Batch {
   weights: WeightRecord[];
   feeds: FeedRecord[];
   mortalities: MortalityRecord[];
+  sales: SaleRecord[];
+  movements: BatchMovement[];
   medicalEvents: MedicalEvent[];
 }
 

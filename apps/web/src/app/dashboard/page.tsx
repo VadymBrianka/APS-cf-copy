@@ -1,7 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useGetBatchesQuery, useGetDashboardKpiQuery } from '@farm/store';
+import { useSelector } from 'react-redux';
+import {
+  useGetBatchesQuery,
+  useGetDashboardKpiQuery,
+  type RootState,
+} from '@farm/store';
 import {
   STAGE_LABELS,
   formatAdgGrams,
@@ -12,8 +17,15 @@ import {
 import { DashboardShell } from '@/components/DashboardShell';
 
 export default function DashboardPage() {
-  const { data: kpi, isLoading: kpiLoading } = useGetDashboardKpiQuery();
-  const { data: batches } = useGetBatchesQuery();
+  const { selectedHoldingId, selectedFarmId } = useSelector(
+    (s: RootState) => s.auth,
+  );
+  const scopeParams = {
+    holdingId: selectedHoldingId ?? undefined,
+    farmId: selectedFarmId ?? undefined,
+  };
+  const { data: kpi, isLoading: kpiLoading } = useGetDashboardKpiQuery(scopeParams);
+  const { data: batches } = useGetBatchesQuery(scopeParams);
 
   return (
     <DashboardShell>

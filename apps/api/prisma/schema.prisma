@@ -65,10 +65,17 @@ enum AnimalType {
 
 enum DictionaryType {
   MORTALITY_TYPE
+  MORTALITY_CAUSE
   DISEASE
   PIG_CATEGORY
   INSEMINATION_TYPE
   OFFSPRING_TYPE
+}
+
+enum ClientPlatform {
+  WEB
+  IOS
+  ANDROID
 }
 
 enum TransferStatus {
@@ -303,6 +310,9 @@ model Batch {
   weights           WeightRecord[]
   feeds             FeedRecord[]
   mortalities       MortalityRecord[]
+  sales             SaleRecord[]
+  outgoingMovements BatchMovement[]     @relation("MovementSourceBatch")
+  incomingMovements BatchMovement[]     @relation("MovementTargetBatch")
   medicalEvents     MedicalEvent[]
   outgoingTransfers InterFarmTransfer[] @relation("TransferFromBatch")
 
@@ -357,56 +367,137 @@ model InterFarmTransfer {
 }
 
 model WeightRecord {
-  id           String   @id @default(cuid())
-  batchId      String
-  batch        Batch    @relation(fields: [batchId], references: [id], onDelete: Cascade)
-  sampleCount  Int
-  avgWeightKg  Float
-  minWeightKg  Float?
-  maxWeightKg  Float?
-  latitude     Float?
-  longitude    Float?
-  notes        String?
-  recordedById String
-  recordedAt   DateTime @default(now())
+  id              String         @id @default(cuid())
+  batchId         String
+  batch           Batch          @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  sampleCount     Int
+  totalWeightKg   Float?
+  avgWeightKg     Float
+  minWeightKg     Float?
+  maxWeightKg     Float?
+  daysSincePrev   Int?
+  avgGainPerPigKg Float?
+  adgGrams        Float?
+  totalGainKg     Float?
+  latitude        Float?
+  longitude       Float?
+  notes           String?
+  recordedById    String
+  createdByName   String?
+  updatedById     String?
+  updatedByName   String?
+  createdPlatform ClientPlatform @default(WEB)
+  updatedPlatform ClientPlatform @default(WEB)
+  recordedAt      DateTime       @default(now())
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @default(now()) @updatedAt
 
   @@index([batchId, recordedAt])
 }
 
 model FeedRecord {
-  id           String   @id @default(cuid())
-  batchId      String
-  batch        Batch    @relation(fields: [batchId], references: [id], onDelete: Cascade)
-  feedType     String
-  quantityKg   Float
-  costPerKg    Float?
-  latitude     Float?
-  longitude    Float?
-  notes        String?
-  recordedById String
-  recordedAt   DateTime @default(now())
+  id              String         @id @default(cuid())
+  batchId         String
+  batch           Batch          @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  feedType        String
+  quantityKg      Float
+  costPerKg       Float?
+  energyMj        Float?
+  latitude        Float?
+  longitude       Float?
+  notes           String?
+  recordedById    String
+  createdByName   String?
+  updatedById     String?
+  updatedByName   String?
+  createdPlatform ClientPlatform @default(WEB)
+  updatedPlatform ClientPlatform @default(WEB)
+  recordedAt      DateTime       @default(now())
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @default(now()) @updatedAt
 
   @@index([batchId, recordedAt])
 }
 
 model MortalityRecord {
-  id                String          @id @default(cuid())
-  batchId           String
-  batch             Batch           @relation(fields: [batchId], references: [id], onDelete: Cascade)
-  unitId            String?
-  unit              FarmUnit?       @relation(fields: [unitId], references: [id], onDelete: Restrict)
-  count             Int
-  reason            MortalityReason
-  mortalityTypeName String?
-  avgWeightKg       Float?
-  latitude          Float?
-  longitude         Float?
-  notes             String?
-  recordedById      String
-  recordedAt        DateTime        @default(now())
+  id                 String          @id @default(cuid())
+  batchId            String
+  batch              Batch           @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  unitId             String?
+  unit               FarmUnit?       @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  count              Int
+  reason             MortalityReason
+  mortalityTypeName  String?
+  mortalityCauseName String?
+  ageDays            Int?
+  totalWeightKg      Float?
+  avgWeightKg        Float?
+  latitude           Float?
+  longitude          Float?
+  notes              String?
+  recordedById       String
+  createdByName      String?
+  updatedById        String?
+  updatedByName      String?
+  createdPlatform    ClientPlatform  @default(WEB)
+  updatedPlatform    ClientPlatform  @default(WEB)
+  recordedAt         DateTime        @default(now())
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @default(now()) @updatedAt
 
   @@index([batchId, recordedAt])
   @@index([unitId])
+}
+
+model SaleRecord {
+  id              String         @id @default(cuid())
+  batchId         String
+  batch           Batch          @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  count           Int
+  totalWeightKg   Float
+  avgWeightKg     Float
+  pricePerKg      Float?
+  totalAmount     Float?
+  buyerName       String?
+  notes           String?
+  saleDate        DateTime       @default(now())
+  recordedById    String
+  createdByName   String?
+  updatedById     String?
+  updatedByName   String?
+  createdPlatform ClientPlatform @default(WEB)
+  updatedPlatform ClientPlatform @default(WEB)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @default(now()) @updatedAt
+
+  @@index([batchId, saleDate])
+}
+
+model BatchMovement {
+  id              String         @id @default(cuid())
+  organizationId  String
+  sourceBatchId   String
+  sourceBatch     Batch          @relation("MovementSourceBatch", fields: [sourceBatchId], references: [id], onDelete: Cascade)
+  targetBatchId   String
+  targetBatch     Batch          @relation("MovementTargetBatch", fields: [targetBatchId], references: [id], onDelete: Cascade)
+  sourceUnitId    String?
+  targetUnitId    String?
+  count           Int
+  totalWeightKg   Float?
+  avgWeightKg     Float?
+  notes           String?
+  movementDate    DateTime       @default(now())
+  recordedById    String
+  createdByName   String?
+  updatedById     String?
+  updatedByName   String?
+  createdPlatform ClientPlatform @default(WEB)
+  updatedPlatform ClientPlatform @default(WEB)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @default(now()) @updatedAt
+
+  @@index([sourceBatchId, movementDate])
+  @@index([targetBatchId, movementDate])
 }
 
 model MedicalEvent {

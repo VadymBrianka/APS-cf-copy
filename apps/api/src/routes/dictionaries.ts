@@ -41,6 +41,35 @@ export async function dictionaryRoutes(app: FastifyInstance): Promise<void> {
     },
   );
 
+  app.patch(
+    '/:id',
+    { preHandler: requirePermission('MANAGE_DICTIONARIES') },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const parsed = createDictionaryItemSchema.partial().safeParse(request.body);
+      if (!parsed.success) {
+        return reply.status(400).send({ error: parsed.error.flatten() });
+      }
+      const item = await prisma.dictionaryItem.findFirst({
+        where: { id, organizationId: request.user.organizationId },
+      });
+      if (!item) {
+        return reply.status(404).send({ error: 'Запис довідника не знайдено' });
+      }
+      const updated = await prisma.dictionaryItem.update({
+        where: { id },
+        data: {
+          ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
+          ...(parsed.data.code !== undefined ? { code: parsed.data.code } : {}),
+          ...(parsed.data.description !== undefined
+            ? { description: parsed.data.description }
+            : {}),
+        },
+      });
+      return updated;
+    },
+  );
+
   app.delete(
     '/:id',
     { preHandler: requirePermission('MANAGE_DICTIONARIES') },

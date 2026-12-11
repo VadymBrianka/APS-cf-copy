@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import bcrypt from 'bcryptjs';
 import {
   assignUserAccessSchema,
@@ -14,6 +14,17 @@ import {
   getUserEffectivePermissions,
   requirePermission,
 } from '../middleware/auth.js';
+
+async function requireSystemAdmin(
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<void> {
+  if (request.user.accessLevel !== 'SYSTEM_ADMIN') {
+    return reply.status(403).send({
+      error: 'Створювати та змінювати холдинги і ферми може лише адміністратор системи',
+    });
+  }
+}
 
 export async function adminRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('preHandler', authenticate);
@@ -35,7 +46,7 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
 
   app.post(
     '/holdings',
-    { preHandler: requirePermission('MANAGE_HOLDINGS') },
+    { preHandler: requireSystemAdmin },
     async (request, reply) => {
       const parsed = createHoldingSchema.safeParse(request.body);
       if (!parsed.success) {
@@ -52,6 +63,73 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
         ...created,
         createdAt: created.createdAt.toISOString(),
       });
+    },
+  );
+
+  app.patch(
+    '/roles/:id',
+    { preHandler: requirePermission('MANAGE_ROLES') },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const parsed = createRoleTemplateSchema.partial().safeParse(request.body);
+      if (!parsed.success) {
+        return reply.status(400).send({ error: parsed.error.flatten() });
+      }
+      const updated = await prisma.roleTemplate.update({
+        where: { id },
+        data: {
+          ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
+          ...(parsed.data.description !== undefined
+            ? { description: parsed.data.description }
+            : {}),
+          ...(parsed.data.permissions !== undefined
+            ? { permissions: parsed.data.permissions }
+            : {}),
+        },
+      });
+      return { ...updated, createdAt: updated.createdAt.toISOString() };
+    },
+  );
+
+  app.delete(
+    '/roles/:id',
+    { preHandler: requirePermission('MANAGE_ROLES') },
+    async (request) => {
+      const { id } = request.params as { id: string };
+      await prisma.roleTemplate.delete({ where: { id } });
+      return { deleted: true };
+    },
+  );
+
+  app.patch(
+    '/holdings/:id',
+    { preHandler: requireSystemAdmin },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const parsed = createHoldingSchema.partial().safeParse(request.body);
+      if (!parsed.success) {
+        return reply.status(400).send({ error: parsed.error.flatten() });
+      }
+      const updated = await prisma.holding.update({
+        where: { id },
+        data: {
+          ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
+          ...(parsed.data.code !== undefined
+            ? { code: parsed.data.code.toUpperCase() }
+            : {}),
+        },
+      });
+      return { ...updated, createdAt: updated.createdAt.toISOString() };
+    },
+  );
+
+  app.delete(
+    '/holdings/:id',
+    { preHandler: requireSystemAdmin },
+    async (request) => {
+      const { id } = request.params as { id: string };
+      await prisma.holding.delete({ where: { id } });
+      return { deleted: true };
     },
   );
 
@@ -78,7 +156,7 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
 
   app.post(
     '/farms',
-    { preHandler: requirePermission('MANAGE_FARMS') },
+    { preHandler: requireSystemAdmin },
     async (request, reply) => {
       const parsed = createFarmSchema.safeParse(request.body);
       if (!parsed.success) {
@@ -111,6 +189,50 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
         address: created.address,
         createdAt: created.createdAt.toISOString(),
       });
+    },
+  );
+
+  app.patch(
+    '/farms/:id',
+    { preHandler: requireSystemAdmin },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const parsed = createFarmSchema.partial().safeParse(request.body);
+      if (!parsed.success) {
+        return reply.status(400).send({ error: parsed.error.flatten() });
+      }
+      const updated = await prisma.farm.update({
+        where: { id },
+        data: {
+          ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
+          ...(parsed.data.code !== undefined
+            ? { code: parsed.data.code.toUpperCase() }
+            : {}),
+          ...(parsed.data.address !== undefined
+            ? { address: parsed.data.address }
+            : {}),
+        },
+        include: { holding: { select: { name: true } } },
+      });
+      return {
+        id: updated.id,
+        holdingId: updated.holdingId,
+        holdingName: updated.holding.name,
+        name: updated.name,
+        code: updated.code,
+        address: updated.address,
+        createdAt: updated.createdAt.toISOString(),
+      };
+    },
+  );
+
+  app.delete(
+    '/farms/:id',
+    { preHandler: requireSystemAdmin },
+    async (request) => {
+      const { id } = request.params as { id: string };
+      await prisma.farm.delete({ where: { id } });
+      return { deleted: true };
     },
   );
 
@@ -174,6 +296,41 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
         ...created,
         createdAt: created.createdAt.toISOString(),
       });
+    },
+  );
+
+  app.patch(
+    '/roles/:id',
+    { preHandler: requirePermission('MANAGE_ROLES') },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const parsed = createRoleTemplateSchema.partial().safeParse(request.body);
+      if (!parsed.success) {
+        return reply.status(400).send({ error: parsed.error.flatten() });
+      }
+      const updated = await prisma.roleTemplate.update({
+        where: { id },
+        data: {
+          ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
+          ...(parsed.data.description !== undefined
+            ? { description: parsed.data.description }
+            : {}),
+          ...(parsed.data.permissions !== undefined
+            ? { permissions: parsed.data.permissions }
+            : {}),
+        },
+      });
+      return { ...updated, createdAt: updated.createdAt.toISOString() };
+    },
+  );
+
+  app.delete(
+    '/roles/:id',
+    { preHandler: requirePermission('MANAGE_ROLES') },
+    async (request) => {
+      const { id } = request.params as { id: string };
+      await prisma.roleTemplate.delete({ where: { id } });
+      return { deleted: true };
     },
   );
 
@@ -362,6 +519,68 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
         },
       });
       return reply.status(201).send(grant);
+    },
+  );
+
+  app.patch(
+    '/users/:id',
+    { preHandler: requirePermission('MANAGE_USERS') },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const body = request.body as {
+        fullName?: string;
+        shortName?: string;
+        phone?: string;
+        email?: string;
+        accessLevel?: 'SYSTEM_ADMIN' | 'HOLDING_ADMIN' | 'FARM_ADMIN' | 'USER';
+      };
+      if (
+        body.accessLevel &&
+        ACCESS_LEVEL_RANK[body.accessLevel] >
+          ACCESS_LEVEL_RANK[request.user.accessLevel]
+      ) {
+        return reply
+          .status(403)
+          .send({ error: 'Не можна встановити рівень вищий за ваш власний' });
+      }
+      const updated = await prisma.user.update({
+        where: { id },
+        data: {
+          ...(body.fullName !== undefined ? { fullName: body.fullName } : {}),
+          ...(body.shortName !== undefined ? { shortName: body.shortName } : {}),
+          ...(body.phone !== undefined ? { phone: body.phone } : {}),
+          ...(body.email !== undefined ? { email: body.email } : {}),
+          ...(body.accessLevel !== undefined
+            ? { accessLevel: body.accessLevel }
+            : {}),
+        },
+      });
+      return updated;
+    },
+  );
+
+  app.delete(
+    '/users/:id',
+    { preHandler: requirePermission('MANAGE_USERS') },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      if (id === request.user.sub) {
+        return reply
+          .status(400)
+          .send({ error: 'Не можна видалити власний обліковий запис' });
+      }
+      await prisma.user.delete({ where: { id } });
+      return { deleted: true };
+    },
+  );
+
+  app.delete(
+    '/grants/:grantId',
+    { preHandler: requirePermission('MANAGE_USERS') },
+    async (request) => {
+      const { grantId } = request.params as { grantId: string };
+      await prisma.userAccessGrant.delete({ where: { id: grantId } });
+      return { deleted: true };
     },
   );
 }

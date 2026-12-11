@@ -51,6 +51,7 @@ export const animalTypeEnum = z.enum([
 
 export const dictionaryTypeEnum = z.enum([
   'MORTALITY_TYPE',
+  'MORTALITY_CAUSE',
   'DISEASE',
   'PIG_CATEGORY',
   'INSEMINATION_TYPE',
@@ -240,9 +241,11 @@ export const confirmInterFarmTransferSchema = z.object({
 
 export const weightRecordSchema = z.object({
   sampleCount: z.coerce.number().int().min(1, 'Мінімум 1 голова у вибірці'),
+  totalWeightKg: z.coerce.number().positive().max(1000000).optional().nullable(),
   avgWeightKg: z.coerce.number().positive('Середня вага має бути > 0').max(350),
   minWeightKg: z.coerce.number().positive().max(350).optional().nullable(),
   maxWeightKg: z.coerce.number().positive().max(350).optional().nullable(),
+  recordedAt: z.string().optional(),
   location: geoLocationSchema,
   notes: z.string().max(500).optional().nullable(),
 });
@@ -251,6 +254,8 @@ export const feedRecordSchema = z.object({
   feedType: z.string().min(2, 'Вкажіть тип/рецепт корму').max(100),
   quantityKg: z.coerce.number().positive('Кількість корму має бути > 0').max(100000),
   costPerKg: z.coerce.number().nonnegative().optional().nullable(),
+  energyMj: z.coerce.number().nonnegative().optional().nullable(),
+  recordedAt: z.string().optional(),
   location: geoLocationSchema,
   notes: z.string().max(500).optional().nullable(),
 });
@@ -258,10 +263,37 @@ export const feedRecordSchema = z.object({
 export const mortalityRecordSchema = z.object({
   unitId: z.string().optional().nullable(),
   count: z.coerce.number().int().min(1, 'Мінімум 1 голова').max(10000),
-  reason: z.enum(['DISEASE', 'INJURY', 'WEAKNESS', 'CULLING', 'UNKNOWN']),
+  reason: z.enum(['DISEASE', 'INJURY', 'WEAKNESS', 'CULLING', 'UNKNOWN']).default('UNKNOWN'),
   mortalityTypeName: z.string().max(120).optional().nullable(),
-  avgWeightKg: z.coerce.number().positive().max(350).optional().nullable(),
+  mortalityCauseName: z.string().max(120).optional().nullable(),
+  ageDays: z.coerce.number().int().min(0).max(2000).optional().nullable(),
+  totalWeightKg: z.coerce.number().nonnegative().max(100000).optional().nullable(),
+  avgWeightKg: z.coerce.number().nonnegative().max(350).optional().nullable(),
+  recordedAt: z.string().optional(),
   location: geoLocationSchema,
+  notes: z.string().max(500).optional().nullable(),
+});
+
+export const saleRecordSchema = z.object({
+  count: z.coerce.number().int().min(1, 'Мінімум 1 голова').max(50000),
+  totalWeightKg: z.coerce.number().positive('Загальна вага має бути > 0'),
+  avgWeightKg: z.coerce.number().positive('Середня вага має бути > 0'),
+  pricePerKg: z.coerce.number().nonnegative().optional().nullable(),
+  totalAmount: z.coerce.number().nonnegative().optional().nullable(),
+  buyerName: z.string().max(160).optional().nullable(),
+  saleDate: z.string().optional(),
+  notes: z.string().max(500).optional().nullable(),
+});
+
+export const batchMovementSchema = z.object({
+  sourceBatchId: z.string().min(1),
+  targetBatchId: z.string().min(1),
+  sourceUnitId: z.string().optional().nullable(),
+  targetUnitId: z.string().optional().nullable(),
+  count: z.coerce.number().int().min(1, 'Мінімум 1 голова'),
+  totalWeightKg: z.coerce.number().nonnegative().optional().nullable(),
+  avgWeightKg: z.coerce.number().nonnegative().optional().nullable(),
+  movementDate: z.string().optional(),
   notes: z.string().max(500).optional().nullable(),
 });
 
@@ -293,4 +325,6 @@ export type ConfirmInterFarmTransferInput = z.infer<typeof confirmInterFarmTrans
 export type WeightRecordInput = z.infer<typeof weightRecordSchema>;
 export type FeedRecordInput = z.infer<typeof feedRecordSchema>;
 export type MortalityRecordInput = z.infer<typeof mortalityRecordSchema>;
+export type SaleRecordInput = z.infer<typeof saleRecordSchema>;
+export type BatchMovementInput = z.infer<typeof batchMovementSchema>;
 export type MedicalEventInput = z.infer<typeof medicalEventSchema>;

@@ -6,6 +6,8 @@ export interface AuthState {
   accessToken: string | null;
   refreshToken: string | null;
   isAuthenticated: boolean;
+  selectedHoldingId: string | null;
+  selectedFarmId: string | null;
 }
 
 const initialState: AuthState = {
@@ -13,6 +15,8 @@ const initialState: AuthState = {
   accessToken: null,
   refreshToken: null,
   isAuthenticated: false,
+  selectedHoldingId: null,
+  selectedFarmId: null,
 };
 
 export const authSlice = createSlice({
@@ -28,14 +32,27 @@ export const authSlice = createSlice({
     setAccessToken: (state, action: PayloadAction<string>) => {
       state.accessToken = action.payload;
     },
+    setScope: (
+      state,
+      action: PayloadAction<{
+        holdingId: string | null;
+        farmId: string | null;
+      }>,
+    ) => {
+      state.selectedHoldingId = action.payload.holdingId;
+      state.selectedFarmId = action.payload.farmId;
+    },
     logout: (state) => {
       state.user = null;
       state.accessToken = null;
       state.refreshToken = null;
       state.isAuthenticated = false;
+      state.selectedHoldingId = null;
+      state.selectedFarmId = null;
     },
   },
 });
 
-export const { setCredentials, setAccessToken, logout } = authSlice.actions;
+export const { setCredentials, setAccessToken, setScope, logout } =
+  authSlice.actions;
 export default authSlice.reducer;

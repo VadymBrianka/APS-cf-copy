@@ -4,12 +4,19 @@ import { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useDispatch, useSelector } from 'react-redux';
-import { logout, type RootState } from '@farm/store';
+import {
+  logout,
+  setScope,
+  useGetFarmsQuery,
+  useGetHoldingsQuery,
+  type RootState,
+} from '@farm/store';
 import { ACCESS_LEVEL_LABELS } from '@farm/ui';
 import {
   ArrowLeftRight,
   BookOpen,
   Building2,
+  Layers,
   LayoutDashboard,
   LogOut,
   PiggyBank,
@@ -21,7 +28,16 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const dispatch = useDispatch();
-  const { isAuthenticated, user } = useSelector((s: RootState) => s.auth);
+  const { isAuthenticated, user, selectedHoldingId, selectedFarmId } =
+    useSelector((s: RootState) => s.auth);
+
+  const { data: holdings } = useGetHoldingsQuery(undefined, {
+    skip: !isAuthenticated,
+  });
+  const { data: farms } = useGetFarmsQuery(
+    selectedHoldingId ? { holdingId: selectedHoldingId } : undefined,
+    { skip: !isAuthenticated },
+  );
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -39,6 +55,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   const navItems = [
     { href: '/dashboard', label: 'Огляд KPI', icon: LayoutDashboard },
+    { href: '/dashboard/batches', label: 'Партії', icon: Layers },
     { href: '/dashboard/nursery', label: 'Дорощування', icon: PiggyBank },
     { href: '/dashboard/finishing', label: 'Відгодівля', icon: TrendingUp },
     { href: '/dashboard/transfers', label: 'Міжфермові переміщення', icon: ArrowLeftRight },
@@ -58,10 +75,65 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             {user?.organizationName || 'Господарство'}
           </p>
         </div>
+
+        {/* Global Holding / Farm Context Switcher */}
+        <div className="space-y-2 border-b border-slate-200 bg-slate-50/70 p-3">
+          <div>
+            <label className="block text-[10px] font-bold uppercase text-slate-500">
+              Холдинг
+            </label>
+            <select
+              value={selectedHoldingId ?? ''}
+              onChange={(e) =>
+                dispatch(
+                  setScope({
+                    holdingId: e.target.value || null,
+                    farmId: null,
+                  }),
+                )
+              }
+              className="mt-0.5 w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium"
+            >
+              <option value="">Усі холдинги</option>
+              {holdings?.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-[10px] font-bold uppercase text-slate-500">
+              Ферма
+            </label>
+            <select
+              value={selectedFarmId ?? ''}
+              onChange={(e) =>
+                dispatch(
+                  setScope({
+                    holdingId: selectedHoldingId,
+                    farmId: e.target.value || null,
+                  }),
+                )
+              }
+              className="mt-0.5 w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium"
+            >
+              <option value="">Весь холдинг (усі ферми)</option>
+              {farms?.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
         <nav className="flex-1 space-y-1 p-3">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const active = pathname === item.href;
+            const active =
+              pathname === item.href ||
+              (item.href !== '/dashboard' && pathname.startsWith(item.href + '/'));
             return (
               <Link
                 key={item.href}
@@ -102,7 +174,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <main className="flex-1 p-6 md:p-8">{children}</main>
+      <main className="flex-1 overflow-x-hidden p-6 md:p-8">{children}</main>
     </div>
   );
 }

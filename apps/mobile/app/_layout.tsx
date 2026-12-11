@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
+import { Platform } from 'react-native';
 import { Stack } from 'expo-router';
 import Constants from 'expo-constants';
 import { Provider } from 'react-redux';
 import { StripeProvider } from '@stripe/stripe-react-native';
-import { createAppStore, type AppStore } from '@farm/store';
+import { createAppStore, setClientPlatform, type AppStore } from '@farm/store';
 import { initOfflineSync } from '../src/services/offlineSync';
 import { registerForPushNotifications } from '../src/services/notifications';
 
@@ -22,6 +23,7 @@ export default function RootLayout() {
   const storeRef = useRef<AppStore | null>(null);
 
   if (!storeRef.current) {
+    setClientPlatform(Platform.OS === 'ios' ? 'IOS' : 'ANDROID');
     storeRef.current = createAppStore({ apiBaseUrl: resolveApiUrl() });
   }
 

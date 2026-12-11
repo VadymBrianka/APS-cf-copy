@@ -2,7 +2,12 @@
 
 import { useEffect, useRef } from 'react';
 import { Provider } from 'react-redux';
-import { createAppStore, setCredentials, type AppStore } from '@farm/store';
+import {
+  createAppStore,
+  setClientPlatform,
+  setCredentials,
+  type AppStore,
+} from '@farm/store';
 import type { AuthResponse } from '@farm/types';
 
 const AUTH_STORAGE_KEY = 'agropulse_auth_v1';
@@ -11,6 +16,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const storeRef = useRef<AppStore | null>(null);
 
   if (!storeRef.current) {
+    setClientPlatform('WEB');
     const apiUrl =
       process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
     storeRef.current = createAppStore({ apiBaseUrl: apiUrl });
