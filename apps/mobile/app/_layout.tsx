@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 import { Stack } from 'expo-router';
 import Constants from 'expo-constants';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 import { StripeProvider } from '@stripe/stripe-react-native';
 import { createAppStore, setClientPlatform, type AppStore } from '@farm/store';
@@ -46,17 +47,31 @@ export default function RootLayout() {
     process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY || 'pk_test_placeholder';
 
   return (
-    <StripeProvider
-      publishableKey={publishableKey}
-      merchantIdentifier="merchant.ua.agropulse.mobile"
-    >
-      <Provider store={storeRef.current}>
-        <Stack screenOptions={{ headerTintColor: '#15803d' }}>
-          <Stack.Screen name="index" options={{ title: 'AgroPulse' }} />
-          <Stack.Screen name="scanner" options={{ title: 'QR-сканер станка' }} />
-          <Stack.Screen name="batch/[id]" options={{ title: 'Партія' }} />
-        </Stack>
-      </Provider>
-    </StripeProvider>
+    <SafeAreaProvider>
+      <StripeProvider
+        publishableKey={publishableKey}
+        merchantIdentifier="merchant.ua.agropulse.mobile"
+      >
+        <Provider store={storeRef.current}>
+          <Stack
+            screenOptions={{
+              headerTintColor: '#15803d',
+              headerStyle: { backgroundColor: '#ffffff' },
+            }}
+          >
+            <Stack.Screen
+              name="index"
+              options={{ headerShown: false }}
+            />
+            <Stack.Screen name="scanner" options={{ title: 'QR-сканер станка' }} />
+            <Stack.Screen name="batch/[id]" options={{ title: 'Картка партії' }} />
+            <Stack.Screen name="create-batch" options={{ title: 'Нова партія' }} />
+            <Stack.Screen name="transfers" options={{ title: 'Міжфермові переміщення' }} />
+            <Stack.Screen name="dictionaries" options={{ title: 'Довідники' }} />
+            <Stack.Screen name="structure" options={{ title: 'Структура ферми' }} />
+          </Stack>
+        </Provider>
+      </StripeProvider>
+    </SafeAreaProvider>
   );
 }
